@@ -1,150 +1,102 @@
 # Especificação Funcional — BioCultNaturalistas
 
-**Feature**: Registro de evidências de biodiversidade e uso tradicional em obras de naturalistas (séc. XVII–XIX)
-**Date**: 2026-07-30
-**Status**: Completo
-**Input**: `docs/promptInicial.md`
+**Escopo**: Registro de evidências de biodiversidade e uso tradicional em obras de naturalistas (séc. XVII–XIX)
+**Status**: Proposta, sem implementação. Requisitos independentes de tecnologia.
 
-Este documento espelha o papel de `S:/git/BioCultDB/docs/decisions/spec.md` — os requisitos funcionais
-que o modelo de dados de `docs/decisions/data-model.md` deve suportar. Convenções de "look and feel" e
-stack são herdadas do BioCultDB (`docs/principiosDesenvolvimento.md`); as três subtrações pedidas em
-`docs/promptInicial.md` (sem curadoria, sem entidade Comunidade autônoma, espécie associada à Obra via
-Evidência) atravessam toda esta especificação.
+Este documento lista os requisitos funcionais que o modelo de [`data-model.md`](data-model.md) deve
+suportar. Três subtrações em relação ao [BioCultDB](https://github.com/edalcin/BioCultDB) atravessam toda
+a especificação: **sem curadoria**, **sem entidade Comunidade autônoma** e **espécie associada à Obra
+somente via Evidência**.
 
 ## Escopo
 
 O BioCultNaturalistas registra manualmente evidências de biodiversidade e de seu uso pela sociedade da
 época, extraídas de obras e relatórios de naturalistas em visita ao Brasil entre os séculos XVII e XIX.
-**Não há extração automática de texto** — diferente do BioCultDB, que tem o BioCultPapers como fonte de
-aquisição automatizada, o BioCultNaturalistas não tem (nem terá) um equivalente: todo dado nasce de
-transcrição e sistematização manual, feitas por quem lê a obra-fonte. **Não há contexto de curadoria**:
-quem registra é quem sistematiza, e o registro é publicável no exato momento da gravação — não existe um
-estado intermediário "pendente" nem um segundo papel de aprovação. A responsabilidade pela qualidade do
-dado recai inteiramente sobre quem o registra, apoiada pelo vocabulário controlado do BioCultTermos (ver
-`docs/decisions/ADR-003-fonte-de-vocabulario-bioculttermos.md`).
+**Não há extração automática de texto**: todo dado nasce de transcrição e sistematização manual, feita por
+quem lê a obra-fonte. **Não há curadoria**: quem registra é quem sistematiza, e o registro é publicável no
+momento da gravação — não existe estado "pendente" nem segundo papel de aprovação. A qualidade do dado
+recai sobre quem o registra, apoiada pelo vocabulário controlado do BioCultTermos (ver
+[ADR-003](ADR-003-fonte-de-vocabulario-bioculttermos.md)).
 
-## Requisitos Funcionais — Contexto Registro (porta 3001)
+## Requisitos Funcionais — Contexto Registro
 
-Cada requisito nomeia a entidade (`docs/decisions/data-model.md`) que a tela grava.
+Entrada e edição de dados. Cada requisito nomeia a entidade (`data-model.md`) que grava.
 
-- **FR-R01**: O sistema DEVE prover CRUD completo de **Naturalista** (`bcn_naturalistas`): criar, listar,
-  editar e excluir, com bloqueio de exclusão quando houver Viagem ou Obra dependente (ver "Integridade
-  referencial" em `data-model.md`).
-- **FR-R02**: O sistema DEVE prover CRUD completo de **Viagem** (`bcn_viagens`), incluindo um editor de
-  **etapas ordenadas** — adicionar, reordenar (renumerar `ordem`) e remover etapas do roteiro, cada uma
-  com localidade histórica, localidade atual, coordenadas e `precisaoGeografica`.
-- **FR-R03**: O sistema DEVE prover CRUD completo de **Obra** (`bcn_obras`), com um seletor de **obra
-  principal** exibido sempre que `tipoRelacao !== "principal"` — restrito a obras existentes cujo
-  `tipoRelacao` seja `"principal"` (hierarquia de um único nível).
-- **FR-R04**: O sistema DEVE prover CRUD completo de **Táxon** (`bcn_taxons`), com **busca-e-reuso** por
-  `nomeCientificoObra` normalizado ao criar uma nova Evidência: se o nome (normalizado) já existir, a
-  tela deve oferecer reaproveitar o registro existente em vez de criar um duplicado.
-- **FR-R05**: O sistema DEVE prover o **formulário de Evidência** (`bcn_evidencias`), fluxo principal da
-  ferramenta, na sequência: (1) escolher a Obra; (2) escolher ou criar o Táxon (FR-R04); (3) transcrever
-  o trecho-fonte (`trechoTranscrito`, opcionalmente `traducaoTrecho`); (4) adicionar N usos como linhas
-  incrementais via HTMX — mesmo padrão de `POST /plant/add/:communityIndex` em
-  `S:/git/BioCultDB/backend/src/contexts/acquisition/routes.js:36-45`, adaptado para
-  `POST /evidencia/uso/add/:idx`; (5) preencher contexto geográfico e sociocultural; (6) escolher
+- **FR-R01**: CRUD de **Naturalista**, com bloqueio de exclusão quando houver Viagem ou Obra dependente.
+- **FR-R02**: CRUD de **Viagem**, incluindo edição de **etapas ordenadas** (adicionar, reordenar, remover),
+  cada uma com localidade histórica, localidade atual, coordenadas e `precisaoGeografica`.
+- **FR-R03**: CRUD de **Obra**, com seleção de **obra principal** sempre que `tipoRelacao !== "principal"`,
+  restrita a obras `"principal"` existentes (hierarquia de um único nível).
+- **FR-R04**: CRUD de **Táxon**, com **busca-e-reuso** por `nomeCientificoObra` normalizado: se o nome já
+  existe, oferecer reaproveitar o registro em vez de criar duplicado.
+- **FR-R05**: Registro de **Evidência**, fluxo principal da unidade: (1) escolher a Obra; (2) escolher ou
+  criar o Táxon (FR-R04); (3) transcrever o trecho-fonte (`trechoTranscrito`, opcionalmente
+  `traducaoTrecho`); (4) adicionar N usos; (5) preencher contexto geográfico e sociocultural; (6) escolher
   `confiabilidade` (sem default) e `sensibilidade` (default `"publico"`).
-- **FR-R06**: O contexto Registro DEVE exibir **todas** as evidências, independentemente de
-  `sensibilidade` (ver "Regra de visibilidade" abaixo).
+- **FR-R06**: Exibir **todas** as evidências, independentemente de `sensibilidade`.
 
-## Requisitos Funcionais — Contexto Apresentação (porta 3003)
+## Requisitos Funcionais — Contexto Apresentação
 
-- **FR-A01**: O sistema DEVE prover uma **página inicial por Naturalista**, listando biografia,
-  `contextoVinda`, período no Brasil, viagens e obras associadas.
-- **FR-A02**: O sistema DEVE prover uma **página de Obra** exibindo sua árvore de derivadas (obra
-  principal + reedições/traduções/comentadas/estudos/fac-símiles que a referenciam via
-  `obraPrincipalId`) e a lista de evidências daquela obra.
-- **FR-A03**: O sistema DEVE prover uma **página de Táxon** agregando **todas** as evidências daquele
-  táxon em **todas** as obras que o citam — é exatamente o que a escolha de modelo multi-tabela
-  (`data-model.md`, seção "Por que multi-tabela") viabiliza sem varredura de `json_each` na base
-  inteira.
-- **FR-A04**: O sistema DEVE prover **busca FTS5** sobre evidências (`bcn_evidencias_fts`), com filtros
-  combináveis (E lógico) por: naturalista, obra, categoria de uso, parte usada, povo/comunidade e
-  estado.
-- **FR-A05**: O sistema DEVE prover **visualização do roteiro de viagem**, com suas etapas em ordem,
-  localidades e — quando `precisaoGeografica` permitir — mapa/coordenadas.
-- **FR-A06**: O sistema DEVE prover um **painel de estatísticas**, equivalente ao `/painel` do
-  BioCultDB: contagens por entidade, por categoria de uso, por estado, por naturalista/período.
-- **FR-A07**: O contexto Apresentação DEVE exibir, junto a cada evidência, o rótulo de
-  `confiabilidade` ("explícita"/"inferida" — ver FR-R05 e `data-model.md`).
+Busca e visualização pública.
+
+- **FR-A01**: **Página por Naturalista**: biografia, `contextoVinda`, período no Brasil, viagens e obras.
+- **FR-A02**: **Página de Obra**: árvore de derivadas (obra principal + reedições, traduções, comentadas,
+  estudos, fac-símiles) e lista de evidências da obra.
+- **FR-A03**: **Página de Táxon**: agrega **todas** as evidências do táxon em **todas** as obras que o citam.
+- **FR-A04**: **Busca textual** sobre evidências, com filtros combináveis (E lógico) por naturalista,
+  obra, categoria de uso, parte usada, povo/comunidade e estado.
+- **FR-A05**: **Roteiro de viagem**: etapas em ordem, localidades e — quando `precisaoGeografica`
+  permitir — mapa/coordenadas.
+- **FR-A06**: **Painel de estatísticas**: contagens por entidade, categoria de uso, estado e
+  naturalista/período.
+- **FR-A07**: Exibir, junto a cada evidência, o rótulo de `confiabilidade` ("explícita"/"inferida").
 
 ## Regra de Visibilidade
 
-Regra única atravessando os dois contextos e o endpoint de federação:
-
-- **FR-V01**: O contexto **Apresentação** (3003) e o endpoint `GET /api/federation/records`
-  (`docs/roadmap.md` F6) DEVEM expor **exclusivamente** evidências com `sensibilidade === "publico"`.
-  Evidências `"restrito"` NUNCA aparecem em resultado de busca pública, página de obra/táxon/naturalista
-  pública, painel de estatísticas público, ou harvest de federação.
-- **FR-V02**: O contexto **Registro** (3001) exibe **todas** as evidências, sem filtro de
-  `sensibilidade` — quem registra precisa ver e poder editar tudo o que já sistematizou.
+- **FR-V01**: O contexto Apresentação e o harvest para o Pluriverso
+  (contrato: [ADR-016](https://github.com/edalcin/Arquitetura-BioCultural/blob/main/docs/tecnico/architecture-decisions/ADR-016-contrato-de-harvest.md))
+  DEVEM expor **exclusivamente** evidências com `sensibilidade === "publico"`. Evidências `"restrito"`
+  NUNCA aparecem em busca pública, páginas públicas, estatísticas públicas nem no harvest.
+- **FR-V02**: O contexto Registro exibe **todas** as evidências, sem filtro de `sensibilidade`.
 
 ## Não Requisitos
 
-Cada item abaixo é uma subtração deliberada em relação ao BioCultDB (`docs/promptInicial.md`), não uma
-lacuna a preencher depois:
+Subtrações deliberadas, não lacunas a preencher depois:
 
-- **Interface de curadoria**: não existe contexto/porta de curadoria; não há segundo papel de revisão.
-- **Workflow de status/aprovação**: nenhuma tabela tem coluna `status`; nada fica "pendente".
-- **Entidade Comunidade autônoma**: comunidades/povos tradicionais aparecem como vocabulário controlado
-  dentro de `bcn_evidencias.contextoSociocultural.povosOuComunidades`, nunca como registro próprio numa
-  tabela `bcn_comunidades` — ao contrário do `comunidades[]` do BioCultDB.
-- **Extração automática de texto**: não existe (nem está planejado) um "BioCultNaturalistas Papers"
-  equivalente ao BioCultPapers; toda entrada é manual.
-- **Resolução taxonômica online**: `nomeCientificoAtual` é campo de texto livre, sem consulta a Flora e
-  Funga do Brasil, GBIF ou qualquer serviço externo (ver `data-model.md`, entidade Táxon).
-- **CLPI (Consentimento Livre, Prévio e Informado)**: a fonte é obra histórica já publicada, sem autor
-  vivo a consultar; o tratamento ético correspondente é o campo `sensibilidade`, não um protocolo de
-  CLPI (ver ADR-002 M8).
+- **Curadoria**: não existe contexto de curadoria nem segundo papel de revisão.
+- **Workflow de status/aprovação**: nenhuma entidade tem `status`; nada fica "pendente".
+- **Entidade Comunidade autônoma**: povos e comunidades são vocabulário controlado dentro de
+  `contextoSociocultural.povosOuComunidades` da Evidência, nunca registro próprio.
+- **Extração automática de texto**: toda entrada é manual.
+- **Resolução taxonômica online**: `nomeCientificoAtual` é texto livre, sem consulta a serviço externo.
+- **CLPI**: a fonte é obra histórica já publicada, sem autor vivo a consultar; o tratamento ético
+  correspondente é o campo `sensibilidade` (ADR-002 M8).
 
-## Entidades-Chave
+## Critérios de Aceitação
 
-Ver `docs/decisions/data-model.md` para os schemas completos. Resumo:
-
-- **Naturalista**: autor/fonte da obra; biografia e contexto de sua vinda ao Brasil.
-- **Viagem**: roteiro ordenado percorrido por um ou mais naturalistas.
-- **Obra**: a referência publicada (relato, edição, tradução, estudo), com auto-relação para derivadas.
-- **Táxon**: a espécie citada, com nome-na-obra e nome atual (manual) separados.
-- **Evidência**: entidade central — o trecho transcrito que liga uma Obra a um Táxon, com os usos
-  registrados, contexto geográfico/sociocultural, confiabilidade e sensibilidade.
-
-## Critérios de Sucesso
-
-- **SC-001**: Toda tela do contexto Registro (FR-R01 a FR-R05) grava um documento válido segundo as
-  regras de `data-model.md` na primeira submissão, sem exigir retrabalho por erro de schema.
-- **SC-002**: A página de Táxon (FR-A03) retorna evidências de múltiplas obras sem exigir mais que uma
-  consulta indexada por `taxon_id`.
-- **SC-003**: A busca FTS5 (FR-A04) responde a uma consulta combinando os seis filtros descritos sem
-  degradação perceptível até a ordem de milhares de evidências.
-- **SC-004**: Uma evidência marcada `sensibilidade: "restrito"` nunca aparece em nenhuma superfície do
-  contexto Apresentação nem no harvest de federação (verificável por inspeção direta do endpoint/rota).
+- **SC-001**: Toda tela do contexto Registro grava registro válido segundo `data-model.md` na primeira
+  submissão.
+- **SC-002**: A página de Táxon retorna evidências de múltiplas obras sem varrer a base inteira.
+- **SC-003**: A busca combinando os seis filtros responde sem degradação perceptível até a ordem de
+  milhares de evidências.
+- **SC-004**: Evidência `sensibilidade: "restrito"` nunca aparece em superfície pública nem no harvest.
 
 ## Premissas
 
-- O arquivo SQLite em `SQLITE_DB_PATH` é compartilhado com uma instância soberana do BioCultTermos
-  (tabelas `etnotermos_*`), nunca criado ou lido por outra ferramenta.
-- Cada instância do BioCultNaturalistas é soberana por projeto de sistematização (`integracao.md` §0),
-  sem dado compartilhado entre projetos.
+- Cada projeto de sistematização é uma unidade soberana, sem dado compartilhado com outros projetos.
+- Os dados da unidade e o vocabulário (BioCultTermos) convivem no mesmo armazenamento local da unidade,
+  como prevê a arquitetura.
 - Interface em português do Brasil, sem internacionalização.
-- Sem autenticação nos contextos Registro/Apresentação nesta fase de especificação — decisão de
-  segurança de acesso (rede/infraestrutura vs. aplicação) fica para a fase de implementação (F4/F5 do
-  roadmap), seguindo o princípio de segurança desde o início de `docs/principiosDesenvolvimento.md`.
+- Autenticação e controle de acesso: decisão de quem implementar.
 
 ## Dependências
 
-- `docs/decisions/data-model.md` — schemas e regras de integridade que estes requisitos assumem.
-- `docs/decisions/ADR-002-modelo-de-dados-e-contextos.md` — decisões de contexto/porta e de C.A.R.E.
-  que este documento aplica.
-- BioCultTermos (submodule) generalizado conforme
-  `docs/decisions/ADR-003-fonte-de-vocabulario-bioculttermos.md` — bloqueante de qualquer tela que
-  dependa de vocabulário controlado (F1 do roadmap).
+- [`data-model.md`](data-model.md) — schemas e regras de integridade.
+- [ADR-002](ADR-002-modelo-de-dados-e-contextos.md) — decisões de modelo, contextos e C.A.R.E.
+- [ADR-003](ADR-003-fonte-de-vocabulario-bioculttermos.md) — contrato de vocabulário com o BioCultTermos.
 
 ## Fora de Escopo
 
-- Tudo listado em "Não Requisitos" acima.
-- Implementação de código (rotas, views, modelos) — este documento é especificação, não entrega F4/F5
-  do `docs/roadmap.md`.
-- Autenticação e controle de acesso granular — quando necessário, decisão de produto separada.
-- Exportação de dados (CSV/JSON) e API pública além do endpoint de federação (`docs/roadmap.md` F6).
+- Tudo listado em "Não Requisitos".
+- Escolha de tecnologia, empacotamento e implantação.
+- Exportação de dados além do harvest para o Pluriverso.
