@@ -1,8 +1,6 @@
 # Claude Code local settings
 .claude/settings.local.json
 
-graphify-out/
-
 # OS files
 .DS_Store
 Thumbs.db
